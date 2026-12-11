@@ -1,0 +1,15 @@
+# Chạy SQL Server trên máy dev để thử app:  docker compose up -d
+# (Chỉ dùng để phát triển - khi chạy thật dùng SQL Server của hosting/Azure)
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Dev_Passw0rd!"
+      MSSQL_PID: "Express"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+volumes:
+  sqldata:
