@@ -55,9 +55,30 @@ public sealed class DbInitializer(Db db, IOptions<PosOptions> opt, ILogger<DbIni
 
     public async Task RunAsync()
     {
+        var cs = new SqlConnectionStringBuilder(db.ConnectionString);
+        log.LogInformation("Đang kết nối SQL Server: Server={Server}, Database={Database}, User={User}",
+            cs.DataSource, cs.InitialCatalog, cs.IntegratedSecurity ? "(Windows)" : cs.UserID);
         if (!opt.Value.AutoMigrate) return;
         await EnsureDatabaseExistsAsync();
-        await using var conn = await db.OpenAsync();
+        SqlConnection conn;
+        try
+        {
+            conn = await db.OpenAsync();
+        }
+        catch (SqlException ex)
+        {
+            log.LogError("""
+                KHÔNG KẾT NỐI ĐƯỢC SQL Server "{Server}" (database "{Database}"): {Message}
+                Cách kiểm tra:
+                  1. Server trên có đúng không? Nếu đang là localhost => chưa có file appsettings.Local.json
+                     (đặt cạnh appsettings.json) hoặc file đặt sai tên.
+                  2. Chạy trong PowerShell: Test-NetConnection <địa chỉ server> -Port 1433
+                     TcpTestSucceeded = False => hosting/tường lửa chưa cho máy bạn kết nối từ xa.
+                  3. Thử đăng nhập bằng SSMS với cùng server/user/mật khẩu.
+                """, cs.DataSource, cs.InitialCatalog, ex.Message);
+            throw;
+        }
+        await using var _ = conn;
         await RunScriptAsync(conn, "sql.01_schema.sql");
         if (opt.Value.SeedSampleData) await RunScriptAsync(conn, "sql.02_seed.sql");
         log.LogInformation("Database sẵn sàng.");
