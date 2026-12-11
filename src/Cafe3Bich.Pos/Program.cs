@@ -8,6 +8,11 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
 
 var builder = WebApplication.CreateBuilder(args);
+// Cấu hình riêng của máy (chuỗi kết nối thật, mã PIN) - file này KHÔNG đẩy lên GitHub.
+// Biến môi trường (cấu hình trên hosting) vẫn được ưu tiên cao nhất.
+builder.Configuration
+    .AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: false)
+    .AddEnvironmentVariables();
 var services = builder.Services;
 
 // ---------- Dịch vụ của app ----------

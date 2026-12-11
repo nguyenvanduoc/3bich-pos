@@ -5,3 +5,4 @@ App_Data/
 *.user
 .vs/
 appsettings.Production.json
+appsettings.Local.json
