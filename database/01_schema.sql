@@ -6,6 +6,10 @@
    - Tiền lưu bằng BIGINT (đơn vị VND), chữ dùng NVARCHAR (tiếng Việt).
    ===================================================================== */
 
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;  -- bắt buộc để tạo index có điều kiện (filtered index)
+GO
+
 /* ---------- Cấu hình cửa hàng (key/value) ---------- */
 IF OBJECT_ID(N'dbo.Settings', N'U') IS NULL
 CREATE TABLE dbo.Settings (
