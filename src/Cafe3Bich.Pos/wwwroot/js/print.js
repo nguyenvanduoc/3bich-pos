@@ -20,7 +20,7 @@ export const defaultDevice = {
   printMode: 'browser',
   paper: 80,          // khổ giấy 58 hoặc 80 mm
   copies: 1,
-  autoPrint: true,    // thanh toán xong tự in
+  printOnCheckout: false, // bấm Thanh toán có in hóa đơn không (mặc định chỉ in Tạm tính)
   fontScale: 1,       // cỡ chữ bill
   feedLines: 4,       // số dòng đẩy giấy sau bill (RawBT)
   cut: true,          // lệnh cắt giấy (RawBT)

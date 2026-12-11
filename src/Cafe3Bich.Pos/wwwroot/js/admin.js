@@ -203,7 +203,7 @@ function tabPrinter(body) {
         <label>Đẩy giấy sau bill (dòng)
           <input class="input" type="number" min="0" max="20" name="feedLines"></label>
       </div>
-      <label class="check"><input type="checkbox" name="autoPrint"> Thanh toán xong tự động in</label>
+      <label class="check"><input type="checkbox" name="printOnCheckout"> Bấm "Thanh toán" thì in luôn hóa đơn <small class="muted">(tắt = chỉ in khi bấm "Tạm tính")</small></label>
       <label class="check"><input type="checkbox" name="cut"> Gửi lệnh cắt giấy (máy có dao cắt)</label>
       <div class="row-actions">
         <button class="btn btn-ghost" data-act="test">In thử</button>
@@ -214,7 +214,7 @@ function tabPrinter(body) {
   $('[name=copies]', el).value = d.copies;
   $('[name=fontScale]', el).value = d.fontScale;
   $('[name=feedLines]', el).value = d.feedLines;
-  $('[name=autoPrint]', el).checked = d.autoPrint;
+  $('[name=printOnCheckout]', el).checked = d.printOnCheckout;
   $('[name=cut]', el).checked = d.cut;
   el.addEventListener('change', (e) => {
     if (e.target.name === 'printMode') $$('.radio', el).forEach((r) => r.classList.toggle('on', $('input', r).checked));
@@ -225,7 +225,7 @@ function tabPrinter(body) {
     copies: Number($('[name=copies]', el).value),
     fontScale: Number($('[name=fontScale]', el).value),
     feedLines: Math.max(0, Math.min(20, Number($('[name=feedLines]', el).value) || 0)),
-    autoPrint: $('[name=autoPrint]', el).checked,
+    printOnCheckout: $('[name=printOnCheckout]', el).checked,
     cut: $('[name=cut]', el).checked,
   });
   $('[data-act=save]', el).onclick = () => { saveDevice(read()); toast('Đã lưu cấu hình máy in'); };

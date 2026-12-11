@@ -5,7 +5,8 @@
 //  1. Menu/bàn lưu sẵn trong máy (localStorage) -> mở app là vẽ ngay, không chờ mạng.
 //  2. Bấm món cập nhật màn hình NGAY, việc lưu lên server chạy ngầm (gộp nhiều lần bấm
 //     thành 1 request sau 0,5 giây).
-//  3. "Thanh toán & In" = 1 request duy nhất (lưu món + chốt bill + cấp số), xong in liền.
+//  3. "Thanh toán" = 1 request duy nhất (lưu món + chốt bill + cấp số).
+//     Mặc định thanh toán KHÔNG in; chỉ nút "Tạm tính" in phiếu cho khách xem.
 // =====================================================================
 import {
   $, $$, h, esc, money, api, toast, openModal, confirmBox, promptBox, on,
@@ -148,6 +149,7 @@ async function pollStatus() {
 function viewTables() {
   const el = h(`
     <div class="tables-view">
+      <div class="tables-summary"></div>
       <div class="chips area-chips"></div>
       <div class="table-grid"></div>
       <p class="muted center small conn-hint" hidden>⚠ Mất kết nối - đang thử lại...</p>
@@ -162,18 +164,26 @@ function viewTables() {
     chips.innerHTML = areas.length > 1
       ? [['', 'Tất cả'], ...areas.map((a) => [a, a])].map(([v, l]) => `<button class="chip ${state.area === v ? 'on' : ''}" data-area="${esc(v)}">${esc(l)}</button>`).join('')
       : '';
-    const busy = [...state.status.values()];
+    const busy = tables.filter((t) => state.status.has(t.id));
+    const serving = busy.reduce((sum, t) => sum + state.status.get(t.id).total, 0);
+    $('.tables-summary', el).innerHTML = `
+      <div class="sum-item sum-busy"><b>${busy.length}</b><span>bàn có khách</span></div>
+      <div class="sum-item"><b>${tables.length - busy.length}</b><span>bàn trống</span></div>
+      <div class="sum-item sum-money"><b>${money(serving)}đ</b><span>đang phục vụ</span></div>`;
     grid.innerHTML = tables.filter((t) => !state.area || t.area === state.area).map((t) => {
       const s = state.status.get(t.id);
-      return `
-        <button class="table-card ${s ? 'busy' : ''}" data-id="${t.id}">
-          <span class="t-name">${esc(t.name)}</span>
-          ${s ? `<span class="t-total">${money(s.total)}</span>
-                 <span class="t-meta">${s.itemCount} món · ${minutesSince(s.createdAt)}'</span>`
-              : '<span class="t-meta">Trống</span>'}
-        </button>`;
+      return s
+        ? `<button class="table-card busy" data-id="${t.id}">
+             <span class="t-head"><span class="t-name">${esc(t.name)}</span><span class="t-time">⏱ ${minutesSince(s.createdAt)}'</span></span>
+             <span class="t-total">${money(s.total)}<small>đ</small></span>
+             <span class="t-meta">${s.itemCount} món</span>
+           </button>`
+        : `<button class="table-card" data-id="${t.id}">
+             <span class="t-head"><span class="t-name">${esc(t.name)}</span></span>
+             <span class="t-empty">Trống</span>
+           </button>`;
     }).join('') || '<p class="muted">Chưa có bàn. Vào Cài đặt &gt; Bàn để thêm.</p>';
-    $('#title').textContent = `${settings().shopName || '3BICH'} · ${busy.length}/${tables.length} bàn có khách`;
+    $('#title').textContent = settings().shopName || '3BICH COFFEE';
   };
 
   chips.addEventListener('click', (e) => {
@@ -282,7 +292,7 @@ function viewOrder(tableId) {
   const el = h(`
     <div class="order-view">
       <div class="order-top">
-        <button class="icon-btn back" aria-label="Quay lại">‹</button>
+        <button class="back-btn back" aria-label="Quay lại">‹ <span>Quay lại</span></button>
         <h2 class="order-title">${esc(table.name)}</h2>
         <span class="save-state"></span>
         <button class="icon-btn more" aria-label="Thêm">⋯</button>
@@ -300,7 +310,7 @@ function viewOrder(tableId) {
       </div>
       <div class="order-bar">
         <button class="cart-toggle"><span class="bar-qty"></span><b class="bar-total"></b><span class="caret">▴</span></button>
-        <button class="btn btn-ghost btn-pre">Tạm tính</button>
+        <button class="btn btn-pre">🖨 Tạm tính</button>
         <button class="btn btn-primary btn-pay">Thanh toán</button>
       </div>
     </div>`);
@@ -486,6 +496,9 @@ function moreMenu(d, table) {
 
 // ---------------------------------------------------------------- Thanh toán
 
+/** Cài đặt máy in: có in hóa đơn khi bấm thanh toán không (mặc định KHÔNG) */
+const shouldPrintOnCheckout = () => { const d = getDevice(); return d.printOnCheckout && d.printMode !== 'none'; };
+
 function checkoutDialog(d, table) {
   const sub = subtotal(d);
   let method = 'cash';
@@ -548,7 +561,7 @@ function checkoutDialog(d, table) {
     actions: [
       { label: 'Đóng', cls: 'btn-ghost' },
       {
-        label: getDevice().printMode === 'none' ? 'Thanh toán' : 'Thanh toán & In',
+        label: shouldPrintOnCheckout() ? 'Thanh toán & In' : 'Xác nhận thanh toán',
         cls: 'btn-primary btn-lg',
         onClick: async () => {
           const { disc, total: t } = total();
@@ -563,7 +576,11 @@ function checkoutDialog(d, table) {
             });
             drafts.delete(table.id);
             state.status.delete(table.id);
-            showBill(billModel(dto, settings()), { autoPrint: true, title: `Bill ${dto.order.code}` });
+            if (shouldPrintOnCheckout()) {
+              showBill(billModel(dto, settings()), { autoPrint: true, title: `Bill ${dto.order.code}` });
+            } else {
+              toast(`✓ Đã thanh toán ${table.name} · ${money(dto.order.total)}đ (${dto.order.code})`, 'ok', 3000);
+            }
             go('#/');
             return true;
           } catch (e) {
@@ -596,7 +613,7 @@ export function showBill(model, { autoPrint = false, title = 'Bill', extraAction
       { label: 'Xong', cls: 'btn-primary' },
     ],
   });
-  if (autoPrint && device.autoPrint && device.printMode !== 'none') printBill(model, device);
+  if (autoPrint && device.printMode !== 'none') printBill(model, device);
 }
 
 // ================================================================ Danh sách bill

@@ -1,6 +1,6 @@
 // Service worker: lưu sẵn giao diện trong máy -> mở app tức thì kể cả mạng chậm.
 // Mỗi lần sửa giao diện, tăng VERSION để các máy tải bản mới.
-const VERSION = 'pos-v1';
+const VERSION = 'pos-v2';
 const SHELL = ['/', '/index.html', '/css/app.css', '/js/core.js', '/js/print.js', '/js/app.js', '/js/admin.js',
   '/manifest.webmanifest', '/icons/icon-192.png'];
 
